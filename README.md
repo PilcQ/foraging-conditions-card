@@ -1,0 +1,71 @@
+# Foraging Conditions Card
+
+[![Validate](https://github.com/PilcQ/foraging-conditions-card/actions/workflows/validate.yml/badge.svg)](https://github.com/PilcQ/foraging-conditions-card/actions/workflows/validate.yml)
+[![Tests](https://github.com/PilcQ/foraging-conditions-card/actions/workflows/tests.yml/badge.svg)](https://github.com/PilcQ/foraging-conditions-card/actions/workflows/tests.yml)
+[![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=foraging-conditions-card&category=plugin)
+[![Release](https://img.shields.io/github/v/release/PilcQ/foraging-conditions-card)](https://github.com/PilcQ/foraging-conditions-card/releases)
+[![License](https://img.shields.io/github/license/PilcQ/foraging-conditions-card)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.3%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Installations (integration)](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=installations%20%28integration%29&query=%24.foraging_conditions.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json)](https://analytics.home-assistant.io/)
+[![Last commit](https://img.shields.io/github/last-commit/PilcQ/foraging-conditions-card)](https://github.com/PilcQ/foraging-conditions-card/commits/main)
+[![Issues](https://img.shields.io/github/issues/PilcQ/foraging-conditions-card)](https://github.com/PilcQ/foraging-conditions-card/issues)
+[![Stars](https://img.shields.io/github/stars/PilcQ/foraging-conditions-card?style=flat)](https://github.com/PilcQ/foraging-conditions-card/stargazers)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-foraging-conditions) integration. It shows every mushroom and berry index in one place, so you can see at a glance whether it's worth heading out to the forest.
+
+![Foraging Conditions Card](images/card.png)
+
+## What it shows
+
+- **One row per group** (chanterelle, bolete, milk caps, bilberry and more), with a coloured 0–100 bar and the best day of the coming week.
+- **Out-of-season groups** are dimmed, or hidden if you prefer.
+- **Mushroom flush chip:** "Flush in 5 d", highlighted when a flush is close.
+- **Quick stats:** rain over 14 days, ground-frost nights and soil temperature.
+- **14-day history:** daily rain bars with ❄ under nights of ground frost.
+- Click any row or number to open its history.
+- Visual editor, and text in English, Finnish, Swedish and German.
+
+The card finds the integration's sensors by itself, so you don't need to list entities.
+
+## Installation
+
+### Marketplace (recommended)
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=foraging-conditions-card&category=plugin)
+
+1. Install the [Foraging Conditions integration](https://github.com/PilcQ/ha-foraging-conditions) first.
+2. Click the button above, or open **Settings → Marketplace** and search for **Foraging Conditions Card**.
+3. Install it and reload your browser.
+
+### Manual
+
+1. Copy `foraging-conditions-card.js` to `config/www/`.
+2. Under **Settings → Dashboards → ⋮ → Resources**, add `/local/foraging-conditions-card.js` as a JavaScript module.
+
+## Configuration
+
+Add the card from the card picker (search for **Foraging Conditions**) and use the visual editor, or in YAML:
+
+```yaml
+type: custom:foraging-conditions-card
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `device_id` | first one found | The forest to show, when you have the integration set up for more than one place |
+| `title` | device name | Card title |
+| `groups` | all | List of groups to show, in order, for example `[chanterelle, bolete, bilberry]` |
+| `show_history` | `true` | Show the 14-day rain and frost bars |
+| `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them |
+
+Group names: `chanterelle`, `bolete`, `autumn_mushrooms`, `milk_cap`, `morel`, `bilberry`, `lingonberry`, `cloudberry`.
+
+## Support
+
+If the card helps you plan your forest trips, you can support its development:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+- Questions and bugs: [GitHub issues](https://github.com/PilcQ/foraging-conditions-card/issues)
+- The integration behind the card: [PilcQ/ha-foraging-conditions](https://github.com/PilcQ/ha-foraging-conditions)
