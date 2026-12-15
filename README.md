@@ -30,7 +30,9 @@ The card finds the integration's sensors by itself, so you don't need to list en
 
 ## Installation
 
-### Marketplace (recommended)
+> **Already included:** Foraging Conditions 0.4.0 and newer bundle this card and register it for you. You only need to install it separately if you want a newer card version before the next integration release.
+
+### Marketplace
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=foraging-conditions-card&category=plugin)
 
