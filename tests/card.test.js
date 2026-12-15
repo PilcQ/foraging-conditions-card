@@ -103,6 +103,13 @@ test("card renders rows, flush chip and history", () => {
   assert.match(html, /Out of season/);
   assert.match(html, /❄/);
   assert.equal(card.shadowRoot.querySelectorAll(".row").length, 2);
+  assert.equal(card.shadowRoot.querySelectorAll(".row .icon svg").length, 2);
+  assert.doesNotMatch(html, /ha-icon/);
+});
+
+test("every group has its own species icon", () => {
+  for (const g of mod.GROUPS) assert.match(mod.ICON_SVG[g], /^<svg viewBox="0 0 24 24">/);
+  assert.equal(new Set(mod.GROUPS.map((g) => mod.ICON_SVG[g])).size, mod.GROUPS.length);
 });
 
 test("hide_out_of_season and groups filter rows", () => {

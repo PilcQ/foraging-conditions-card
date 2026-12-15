@@ -18,7 +18,7 @@ A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-forag
 
 ## What it shows
 
-- **One row per group** (chanterelle, bolete, milk caps, bilberry and more), with a coloured 0–100 bar and the best day of the coming week.
+- **One row per group** (chanterelle, bolete, milk caps, bilberry and more), each with a true-to-life drawing of the species, a a coloured 0–100 bar and the best day of the coming week.
 - **Out-of-season groups** are dimmed, or hidden if you prefer.
 - **Mushroom flush chip:** "Flush in 5 d", highlighted when a flush is close.
 - **Quick stats:** rain over 14 days, ground-frost nights and soil temperature.
