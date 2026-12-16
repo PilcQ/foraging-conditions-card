@@ -1,22 +1,36 @@
-name: Release check
+name: Release
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the card file to (e.g. v0.2.0)"
+        required: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  version:
-    name: Tag matches card version
+  release:
+    name: Check version and attach card file
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
       - name: Compare tag, package.json and CARD_VERSION
+        if: github.event_name == 'release'
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${TAG#v}"
           pkg=$(jq -r .version package.json)
           card=$(grep -oP 'CARD_VERSION = "\K[^"]+' foraging-conditions-card.js)
           echo "tag=$tag package=$pkg card=$card"
           test "$tag" = "$pkg" && test "$tag" = "$card"
+      - name: Attach foraging-conditions-card.js to the release
+        # Marketplace installs from this asset and counts its downloads.
+        run: gh release upload "$TAG" foraging-conditions-card.js --clobber --repo "$GITHUB_REPOSITORY"
