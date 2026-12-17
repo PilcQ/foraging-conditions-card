@@ -14,7 +14,7 @@
 
 A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-foraging-conditions) integration. It shows every mushroom and berry index in one place, so you can see at a glance whether it's worth heading out to the forest.
 
-![Foraging Conditions Card](images/card.png)
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
 
 ## What it shows
 
@@ -63,7 +63,9 @@ type: custom:foraging-conditions-card
 
 Group names: `chanterelle`, `bolete`, `autumn_mushrooms`, `milk_cap`, `morel`, `bilberry`, `lingonberry`, `cloudberry`.
 
-<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/off-season.png" alt="Off-season scene" width="380"></p>
+When every group is out of season and hidden, the card shows a scene that matches your local weather:
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/off-season-scenes.png" alt="Off-season scenes: frost and snow, cool and wet, hot and dry" width="760"></p>
 
 ## Support
 
