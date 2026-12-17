@@ -134,3 +134,38 @@ test("stub config picks the first device", () => {
   const Card = customElements.get("foraging-conditions-card");
   assert.deepEqual(Card.getStubConfig(hassFixture()), { device_id: DEVICE });
 });
+
+test("winter scene when every group is hidden as out of season", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({ hide_out_of_season: true, groups: ["bilberry"] });
+  card.hass = hassFixture();
+  const root = card.shadowRoot;
+  assert.equal(root.querySelectorAll(".row").length, 0);
+  assert.ok(root.querySelector(".offseason svg"));
+  assert.match(root.innerHTML, /All groups are out of season/);
+  assert.match(root.innerHTML, /chanterelles and berries in summer|next rains/);
+  assert.equal(mod.t("fi", "off_rest", { next: "x" }), "Metsä lepää. Seuraavaksi: x.");
+});
+
+test("off-season scene follows the local weather", () => {
+  assert.equal(mod.sceneKind(8, -1.6), "winter");
+  assert.equal(mod.sceneKind(0, 1), "winter");
+  assert.equal(mod.sceneKind(0, 9), "rest");
+  assert.equal(mod.sceneKind(0, 22), "dry");
+  assert.equal(mod.sceneKind(undefined, undefined), "rest");
+  for (const k of ["winter", "rest", "dry"]) assert.match(mod.offSeasonSvg(k), /^<svg viewBox="0 0 320 120"/);
+  assert.match(mod.offSeasonSvg("winter"), /#F4F8FC/);
+  assert.doesNotMatch(mod.offSeasonSvg("dry"), /#F4F8FC/);
+});
+
+test("no winter scene when the option is off", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  card.hass = hassFixture();
+  assert.equal(card.shadowRoot.querySelector(".offseason"), null);
+});
+
+test("editor labels follow the language", () => {
+  assert.equal(mod.editorLabel("fi", "hide_out_of_season"), "Piilota lajit, joiden kausi ei ole käynnissä");
+  assert.equal(mod.editorLabel("xx", "title"), "Title");
+});

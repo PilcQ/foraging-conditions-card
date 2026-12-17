@@ -59,9 +59,11 @@ type: custom:foraging-conditions-card
 | `title` | device name | Card title |
 | `groups` | all | List of groups to show, in order, for example `[chanterelle, bolete, bilberry]` |
 | `show_history` | `true` | Show the 14-day rain and frost bars |
-| `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them |
+| `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them. When all are hidden, the card shows an off-season scene that follows your local weather (snowy, rainy or dry) and what comes next |
 
 Group names: `chanterelle`, `bolete`, `autumn_mushrooms`, `milk_cap`, `morel`, `bilberry`, `lingonberry`, `cloudberry`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/off-season.png" alt="Off-season scene" width="380"></p>
 
 ## Support
 
