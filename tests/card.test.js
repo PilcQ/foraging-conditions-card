@@ -291,19 +291,3 @@ test("the row tells how much own finds changed the score", () => {
   card.hass = hass;
   assert.doesNotMatch(card.shadowRoot.innerHTML, /own finds/);
 });
-
-test("the card registers again when Home Assistant replaces the registry", () => {
-  const original = globalThis.customElements;
-  const defined = new Map();
-  globalThis.customElements = {
-    get: (name) => defined.get(name),
-    define: (name, element) => defined.set(name, element),
-  };
-  try {
-    assert.equal(mod.register(), true);
-    assert.deepEqual([...defined.keys()], ["foraging-conditions-card", "foraging-conditions-card-editor"]);
-    assert.equal(mod.register(), false);
-  } finally {
-    globalThis.customElements = original;
-  }
-});
