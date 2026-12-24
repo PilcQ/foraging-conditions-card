@@ -169,3 +169,141 @@ test("editor labels follow the language", () => {
   assert.equal(mod.editorLabel("fi", "hide_out_of_season"), "Piilota lajit, joiden kausi ei ole käynnissä");
   assert.equal(mod.editorLabel("xx", "title"), "Title");
 });
+
+/** hass with the find actions; `calls` records them. */
+function findHass(calls, { fail = false } = {}) {
+  let finds = [];
+  return {
+    ...hassFixture(),
+    config: { time_zone: "Europe/Helsinki" },
+    locale: { language: "en", date_format: "DMY" },
+    services: { foraging_conditions: { log_find: {} } },
+    callWS: async (msg) => {
+      calls.push(msg);
+      const data = msg.service_data;
+      if (msg.service === "get_finds") return { response: { finds } };
+      if (fail) throw new Error("no <b>connection</b>");
+      if (msg.service === "remove_find") {
+        finds = finds.filter((f) => f.id !== data.find_id);
+        return {};
+      }
+      const old = finds.find((f) => f.group === data.group && f.date === data.date);
+      const find = old || { id: `f${calls.length}`, group: data.group, date: data.date };
+      if (!old) finds = [find, ...finds];
+      return { response: { find, created: !old } };
+    },
+  };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+async function openPanel(options) {
+  const calls = [];
+  const card = document.createElement("foraging-conditions-card");
+  document.body.appendChild(card);
+  card.setConfig({});
+  card.hass = findHass(calls, options);
+  const root = card.shadowRoot;
+  root.querySelector(".finds .open").click();
+  await settle();
+  return { card, root, calls, log: () => calls.filter((c) => c.service === "log_find") };
+}
+
+test("no find button without the action, or when turned off", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  card.hass = hassFixture();
+  assert.equal(card.shadowRoot.querySelector(".open"), null);
+  card.hass = findHass([]);
+  assert.ok(card.shadowRoot.querySelector(".open"));
+  card.setConfig({ show_find_button: false });
+  assert.equal(card.shadowRoot.querySelector(".open"), null);
+});
+
+test("logging a find, saving it twice and undoing it", async () => {
+  const { root, card, log, calls } = await openPanel();
+  assert.equal(root.querySelectorAll(".species button").length, 2);
+  root.querySelector('[data-group="chanterelle"]').click();
+  await settle();
+  const today = mod.isoDay(card._hass);
+  assert.deepEqual(log()[0].service_data, { device_id: DEVICE, group: "chanterelle", date: today });
+  assert.match(root.querySelector(".status").textContent, /Chanterelle saved/);
+  assert.equal(root.querySelectorAll(".find").length, 1);
+
+  root.querySelector('[data-group="chanterelle"]').click();
+  await settle();
+  assert.match(root.querySelector(".status").textContent, /already saved/);
+  assert.equal(root.querySelector(".undo"), null); // would remove the earlier find
+
+  root.querySelector('[data-group="bilberry"]').click();
+  await settle();
+  root.querySelector(".undo").click();
+  await settle();
+  assert.equal(calls.filter((c) => c.service === "remove_find").length, 1);
+  assert.equal(root.querySelectorAll(".find").length, 1);
+});
+
+test("a sensor update leaves the open panel and the chosen day alone", async () => {
+  const { root, card, log } = await openPanel();
+  const select = root.querySelector("select");
+  assert.equal(select.querySelectorAll("option").length, 31);
+  select.value = mod.shiftDay(mod.isoDay(card._hass), -3);
+  select.dispatchEvent(new win.Event("change"));
+  card.hass = { ...card._hass, states: { ...card._hass.states } };
+  assert.equal(root.querySelector("select"), select);
+  root.querySelector('[data-group="bilberry"]').click();
+  await settle();
+  assert.equal(log()[0].service_data.date, mod.shiftDay(mod.isoDay(card._hass), -3));
+});
+
+test("a failed save shows the reason as text", async () => {
+  const { root } = await openPanel({ fail: true });
+  root.querySelector('[data-group="chanterelle"]').click();
+  await settle();
+  assert.match(root.querySelector(".status.error").textContent, /Saving failed: no <b>connection/);
+  assert.equal(root.querySelector(".status b"), null);
+});
+
+test("days follow Home Assistant's time zone and date format", () => {
+  const late = new Date("2026-08-20T22:30:00Z");
+  assert.equal(mod.isoDay({ config: { time_zone: "Europe/Helsinki" } }, late), "2026-08-21");
+  assert.equal(mod.isoDay({ config: { time_zone: "America/New_York" } }, late), "2026-08-20");
+  assert.equal(mod.shiftDay("2026-03-01", -1), "2026-02-28");
+  const as = (language, date_format) => mod.formatDay({ locale: { language, date_format } }, "2026-08-02");
+  assert.equal(as("fi", "language"), "2.8.2026");
+  assert.equal(as("en", "DMY"), "2/8/2026");
+  assert.equal(as("en", "MDY"), "8/2/2026");
+  assert.equal(as("fi", "YMD"), "2026.8.2");
+  const best = (language, date_format) =>
+    mod.bestText(language, "2026-08-02", 90, new Date(), { locale: { language, date_format } });
+  assert.equal(best("en", "DMY"), "Best: Sun 2/8 · 90");
+  assert.equal(best("en", "language"), "Best: Sun, 8/2 · 90");
+  assert.equal(best("fi", "language"), "Paras: su 2.8. · 90");
+});
+
+test("the row tells how much own finds changed the score", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  const hass = hassFixture();
+  hass.states["sensor.home_forest_chanterelle_index"].attributes.base_score = 74;
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /own finds \+8/);
+  hass.states["sensor.home_forest_chanterelle_index"].attributes.base_score = 82;
+  card.hass = hass;
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /own finds/);
+});
+
+test("the card registers again when Home Assistant replaces the registry", () => {
+  const original = globalThis.customElements;
+  const defined = new Map();
+  globalThis.customElements = {
+    get: (name) => defined.get(name),
+    define: (name, element) => defined.set(name, element),
+  };
+  try {
+    assert.equal(mod.register(), true);
+    assert.deepEqual([...defined.keys()], ["foraging-conditions-card", "foraging-conditions-card-editor"]);
+    assert.equal(mod.register(), false);
+  } finally {
+    globalThis.customElements = original;
+  }
+});

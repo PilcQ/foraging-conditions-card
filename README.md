@@ -23,6 +23,7 @@ A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-forag
 - **Mushroom flush chip:** "Flush in 5 d", highlighted when a flush is close.
 - **Quick stats:** rain over 14 days, ground-frost nights and soil temperature.
 - **14-day history:** daily rain bars with ❄ under nights of ground frost.
+- **"I found some!" button:** log what you found in two taps. The index gradually adapts to your own forest.
 - Click any row or number to open its history.
 - Visual editor, and text in English, Finnish, Swedish and German.
 
@@ -60,12 +61,21 @@ type: custom:foraging-conditions-card
 | `groups` | all | List of groups to show, in order, for example `[chanterelle, bolete, bilberry]` |
 | `show_history` | `true` | Show the 14-day rain and frost bars |
 | `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them. When all are hidden, the card shows an off-season scene that follows your local weather (snowy, rainy or dry) and what comes next |
+| `show_find_button` | `true` | Show the button for logging finds |
 
 Group names: `chanterelle`, `bolete`, `autumn_mushrooms`, `milk_cap`, `morel`, `bilberry`, `lingonberry`, `cloudberry`.
 
 When every group is out of season and hidden, the card shows a scene that matches your local weather:
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/off-season-scenes.png" alt="Off-season scenes: frost and snow, cool and wet, hot and dry" width="760"></p>
+
+## Logging your finds
+
+Tap **I found some!**, then the species. The find is saved for today; choose another day first if you are logging an earlier trip (up to 30 days back). **Undo** takes back the last one, and the latest finds are listed below with a **Remove** button. When your finds have changed an index, its row says how much, for example `own finds +13`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/finds.png" alt="Logging a find: choose the day, tap the species, undo if needed" width="420"></p>
+
+The finds are saved by the integration in your own Home Assistant. The button appears when the installed integration supports it. How the index adapts is explained in the [integration's README](https://github.com/PilcQ/ha-foraging-conditions#your-own-finds).
 
 ## Support
 
