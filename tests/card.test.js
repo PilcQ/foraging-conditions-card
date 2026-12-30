@@ -291,3 +291,26 @@ test("the row tells how much own finds changed the score", () => {
   card.hass = hass;
   assert.doesNotMatch(card.shadowRoot.innerHTML, /own finds/);
 });
+
+test("numbers follow the number format chosen in Home Assistant", () => {
+  const as = (language, number_format, value = "1047.5") =>
+    mod.formatNumber({ locale: { language, number_format } }, value).replace(/\s/g, " ");
+  assert.equal(as("fi", "language"), "1 047,5");
+  assert.equal(as("fi", "comma_decimal"), "1,047.5");
+  assert.equal(as("en", "decimal_comma"), "1.047,5");
+  assert.equal(as("en", "space_comma"), "1 047,5");
+  assert.equal(as("fi", "none"), "1047.5");
+  assert.equal(as("fi", "language", "unavailable"), "unavailable");
+  assert.equal(as("fi", undefined, 0), "0");
+
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  const hass = hassFixture();
+  hass.locale = { language: "fi", number_format: "language", date_format: "language" };
+  const rain = hass.states["sensor.home_forest_rain_last_14_days"];
+  rain.state = "47.5";
+  rain.attributes.daily = { "2026-08-19": 12.5 };
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /Sade 14 vrk: 47,5 mm/);
+  assert.match(card.shadowRoot.innerHTML, /19\.8\.2026: 12,5 mm, 4 °C/);
+});
