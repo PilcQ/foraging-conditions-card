@@ -314,3 +314,104 @@ test("numbers follow the number format chosen in Home Assistant", () => {
   assert.match(card.shadowRoot.innerHTML, /Sade 14 vrk: 47,5 mm/);
   assert.match(card.shadowRoot.innerHTML, /19\.8\.2026: 12,5 mm, 4 °C/);
 });
+
+/** A card with the given groups: { group: { score, inSeason, best, bestDay, attributes } }. */
+function cardWith(groups, config = {}, language = "en") {
+  const hass = { ...hassFixture(), language, locale: { language }, entities: {}, states: {} };
+  for (const [g, x] of Object.entries(groups)) {
+    for (const [key, state, attributes] of [
+      [`index_${g}`, String(x.score), { in_season: x.inSeason !== false, ...x.attributes }],
+      [`best_day_${g}`, x.bestDay || "2026-08-22", { score: x.best ?? x.score }],
+    ]) {
+      const entity_id = `sensor.${key}`;
+      hass.entities[entity_id] = { entity_id, translation_key: key, platform: "foraging_conditions", device_id: DEVICE };
+      hass.states[entity_id] = { state, attributes };
+    }
+  }
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig(config);
+  card.hass = hass;
+  return { card, root: card.shadowRoot, hass };
+}
+const order = (root) => [...root.querySelectorAll(".row")].map((r) => r.dataset.row);
+
+test("the verdict names the best groups of a good day", () => {
+  const groups = {
+    chanterelle: { score: 91 }, bolete: { score: 74 }, lingonberry: { score: 100 },
+    morel: { score: 0, inSeason: false },
+  };
+  const { root } = cardWith(groups, {}, "fi");
+  assert.equal(root.querySelector(".verdict").textContent, "Hyvä päivä: Puolukka 100, Kantarelli 91");
+  assert.deepEqual(order(root), ["lingonberry", "chanterelle", "bolete", "morel"]);
+  // An order chosen by the user stays.
+  const own = cardWith(groups, { groups: ["morel", "chanterelle", "lingonberry"] });
+  assert.deepEqual(order(own.root), ["morel", "chanterelle", "lingonberry"]);
+});
+
+test("the verdict tells when to wait, and when not to go at all", () => {
+  const text = (groups) => cardWith(groups).root.querySelector(".verdict").textContent;
+  assert.match(text({ bolete: { score: 50, best: 88 } }), /^Fair day: Bolete 50Better: Sat.* Bolete 88$/);
+  assert.equal(text({ bolete: { score: 50, best: 60 } }), "Fair day: Bolete 50");
+  assert.equal(text({ bolete: { score: 30, best: 30 } }), "Poor day: Bolete 30");
+  assert.equal(text({ bolete: { score: 0 } }), "Not worth a trip today");
+  assert.equal(text({ bolete: { score: 0, inSeason: false } }), "Nothing is in season now");
+  assert.equal(cardWith({ bolete: { score: "unavailable" } }).root.querySelector(".verdict"), null);
+});
+
+test("no best day is named when the whole week is poor", () => {
+  const { root } = cardWith({ chanterelle: { score: 0 } }, {}, "fi");
+  assert.equal(root.querySelector(".sub").textContent, "Ei hyvää päivää viikkoon");
+});
+
+test("a row opens the reasons for its score, weakest first", () => {
+  const { card, root, hass } = cardWith({
+    bolete: {
+      score: 40,
+      attributes: {
+        rain_26d: "12.0 mm (0.03)", air_temp_20d: "12.5 °C (1.00)", season: "241.0 day (1.00)",
+        frost_nights_7d: "0.0 (1.00)", drought: "unknown (0.50)", finds: 2, last_find: "2026-08-20",
+        notes: ["cold-shock trigger 7-14 days ago"],
+      },
+    },
+  }, {}, "fi");
+  assert.equal(root.querySelector(".why"), null);
+  root.querySelector(".row").click();
+  assert.equal(root.querySelector(".row").getAttribute("aria-expanded"), "true");
+  assert.equal(root.querySelector(".weakest").textContent, "Heikoin: Sade, 26 vrk");
+  const lines = [...root.querySelectorAll(".factor")].map((f) => [...f.children].map((c) => c.textContent));
+  assert.deepEqual(lines[0], ["Sade, 26 vrk", "12 mm", "heikko"]);
+  assert.deepEqual(lines[1], ["Päiviä kunnon sateesta", "", "kohtalainen"]);
+  assert.deepEqual(lines.find((l) => l[0] === "Vuodenaika"), ["Vuodenaika", "", "hyvä"]);
+  assert.equal(lines.length, 5); // finds and last_find are not factors
+  assert.match(root.querySelector(".why").textContent, /Viileä jakso/);
+
+  let asked;
+  card.addEventListener("hass-more-info", (ev) => { asked = ev.detail.entityId; });
+  root.querySelector("[data-history]").click();
+  assert.equal(asked, "sensor.index_bolete");
+
+  // Other state changes in the house do not redraw the card.
+  const row = root.querySelector(".row");
+  card.hass = { ...hass, states: { ...hass.states, "light.hall": { state: "on" } } };
+  assert.equal(root.querySelector(".row"), row);
+  row.click();
+  assert.equal(root.querySelector(".why"), null);
+});
+
+test("every factor of the integration has a name in every language", () => {
+  const names = ["rain_26d", "rain_35d", "rain_14d", "rain_7d", "air_temp_20d", "drought", "frost_nights_7d",
+    "season", "freezing_degree_days", "degree_days", "hot_days_7d", "flowering_frost_nights"];
+  for (const name of names) {
+    const { base } = mod.parseFactor(name, "1.0 (0.50)");
+    for (const lang of ["fi", "sv", "de"]) assert.notEqual(mod.t(lang, `f_${base}`), mod.t("en", `f_${base}`));
+  }
+  assert.equal(mod.parseFactor("data_source", "fmi+open_meteo"), undefined);
+  assert.deepEqual(mod.parseFactor("air_temp_20d", "-3.5 °C (0.00)"),
+    { base: "air_temp", days: "20", value: -3.5, unit: "°C", score: 0 });
+});
+
+test("the editor lists the groups in the user's language", () => {
+  const options = mod.editorSchema("fi").find((f) => f.name === "groups").selector.select.options;
+  assert.deepEqual(options[0], { value: "chanterelle", label: "Kantarelli" });
+  assert.equal(options.length, mod.GROUPS.length);
+});

@@ -18,13 +18,15 @@ A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-forag
 
 ## What it shows
 
-- **One row per group** (chanterelle, bolete, milk caps, bilberry and more), each with a true-to-life drawing of the species, a coloured 0–100 bar and the best day of the coming week.
-- **Out-of-season groups** are dimmed, or hidden if you prefer.
+- **Today in one line:** for example "Good day: Lingonberry 100, Chanterelle 91", or a better day later in the week when today is not one.
+- **One row per group, best first** (chanterelle, bolete, milk caps, bilberry and more), each with a true-to-life drawing of the species, a coloured 0–100 bar and the best day of the coming week.
+- **Out-of-season groups** are last and dimmed, or hidden if you prefer.
 - **Mushroom flush chip:** "Flush in 5 d", highlighted when a flush is close.
 - **Quick stats:** rain over 14 days, ground-frost nights and soil temperature.
 - **14-day history:** daily rain bars with ❄ under nights of ground frost.
 - **"I found some!" button:** log what you found in two taps. The index gradually adapts to your own forest.
-- Click any row or number to open its history.
+- **Reasons for a score:** tap a row to see what it is made of, such as rain, warmth and frost, the weakest first. **History** opens the sensor's graph.
+- Tap a number at the top to open its history.
 - Visual editor, and text in English, Finnish, Swedish and German.
 
 The card finds the integration's sensors by itself, so you don't need to list entities.
@@ -58,7 +60,7 @@ type: custom:foraging-conditions-card
 | --- | --- | --- |
 | `device_id` | first one found | The forest to show, when you have the integration set up for more than one place |
 | `title` | device name | Card title |
-| `groups` | all | List of groups to show, in order, for example `[chanterelle, bolete, bilberry]` |
+| `groups` | all, best first | List of groups to show, in this order, for example `[chanterelle, bolete, bilberry]` |
 | `show_history` | `true` | Show the 14-day rain and frost bars |
 | `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them. When all are hidden, the card shows an off-season scene that follows your local weather (snowy, rainy or dry) and what comes next |
 | `show_find_button` | `true` | Show the button for logging finds |
