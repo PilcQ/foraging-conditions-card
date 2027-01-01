@@ -72,13 +72,13 @@ test("translations fall back to English", () => {
   assert.equal(mod.t("fi", "best"), "Paras");
   assert.equal(mod.t("fi-FI", "best"), "Paras");
   assert.equal(mod.t("xx", "best"), "Best");
-  assert.equal(mod.t("en", "flush_in", { d: 4 }), "Flush in 4 d");
+  assert.equal(mod.t("en", "flush_in", { d: 4 }), "Mushroom flush in 4 d");
 });
 
 test("flush text", () => {
   assert.equal(mod.flushText("en", "0"), "Mushroom flush now");
-  assert.equal(mod.flushText("en", "6"), "Flush in 6 d");
-  assert.equal(mod.flushText("en", "unknown"), "No flush expected");
+  assert.equal(mod.flushText("en", "6"), "Mushroom flush in 6 d");
+  assert.equal(mod.flushText("en", "unknown"), "No mushroom flush in sight");
 });
 
 test("discover maps entities by translation key", () => {
@@ -99,7 +99,7 @@ test("card renders rows, flush chip and history", () => {
   assert.match(html, /Home forest/);
   assert.match(html, />Chanterelle</);
   assert.match(html, />82</);
-  assert.match(html, /Flush in 5 d/);
+  assert.match(html, /Mushroom flush in 5 d/);
   assert.match(html, /Out of season/);
   assert.match(html, /❄/);
   assert.equal(card.shadowRoot.querySelectorAll(".row").length, 2);
@@ -118,6 +118,7 @@ test("hide_out_of_season and groups filter rows", () => {
   card.hass = hassFixture();
   assert.equal(card.shadowRoot.querySelectorAll(".row").length, 1);
   card.setConfig({ groups: ["bilberry"] });
+  card.shadowRoot.querySelector("[data-toggle]").click();
   assert.equal(card.shadowRoot.querySelectorAll(".row").length, 1);
   assert.match(card.shadowRoot.innerHTML, /Bilberry/);
   assert.equal(mod.t("fi", "group_cloudberry"), "Lakka");
@@ -287,8 +288,8 @@ test("the row tells how much own finds changed the score", () => {
   hass.states["sensor.home_forest_chanterelle_index"].attributes.base_score = 74;
   card.hass = hass;
   assert.match(card.shadowRoot.innerHTML, /own finds \+8/);
-  hass.states["sensor.home_forest_chanterelle_index"].attributes.base_score = 82;
-  card.hass = hass;
+  hass.states["sensor.home_forest_chanterelle_index"].attributes = { in_season: true, base_score: 82 };
+  card.hass = { ...hass, states: { ...hass.states, "sensor.home_forest_chanterelle_index": { ...hass.states["sensor.home_forest_chanterelle_index"] } } };
   assert.doesNotMatch(card.shadowRoot.innerHTML, /own finds/);
 });
 
@@ -312,7 +313,7 @@ test("numbers follow the number format chosen in Home Assistant", () => {
   rain.attributes.daily = { "2026-08-19": 12.5 };
   card.hass = hass;
   assert.match(card.shadowRoot.innerHTML, /Sade 14 vrk: 47,5 mm/);
-  assert.match(card.shadowRoot.innerHTML, /19\.8\.2026: 12,5 mm, 4 °C/);
+  assert.match(card.shadowRoot.innerHTML, /ke 19\.8\.: 12,5 mm, maan pinta 4 °C/);
 });
 
 /** A card with the given groups: { group: { score, inSeason, best, bestDay, attributes } }. */
@@ -354,7 +355,7 @@ test("the verdict tells when to wait, and when not to go at all", () => {
   assert.equal(text({ bolete: { score: 50, best: 60 } }), "Fair day: Bolete 50");
   assert.equal(text({ bolete: { score: 30, best: 30 } }), "Poor day: Bolete 30");
   assert.equal(text({ bolete: { score: 0 } }), "Not worth a trip today");
-  assert.equal(text({ bolete: { score: 0, inSeason: false } }), "Nothing is in season now");
+  assert.equal(cardWith({ bolete: { score: 0, inSeason: false } }).root.querySelector(".verdict"), null);
   assert.equal(cardWith({ bolete: { score: "unavailable" } }).root.querySelector(".verdict"), null);
 });
 
@@ -414,4 +415,147 @@ test("the editor lists the groups in the user's language", () => {
   const options = mod.editorSchema("fi").find((f) => f.name === "groups").selector.select.options;
   assert.deepEqual(options[0], { value: "chanterelle", label: "Kantarelli" });
   assert.equal(options.length, mod.GROUPS.length);
+});
+
+test("out of season the card shows the forest and what comes next, not a list of zeros", () => {
+  const off = { score: 0, inSeason: false };
+  const { card, root } = cardWith({ chanterelle: off, morel: off, bilberry: off }, {}, "fi");
+  assert.equal(root.querySelectorAll(".row").length, 0);
+  assert.ok(root.querySelector(".offseason svg"));
+  assert.equal(root.querySelector(".verdict"), null);
+  const toggle = () => root.querySelector("[data-toggle]");
+  assert.equal(toggle().textContent, "Näytä lajit");
+  toggle().click();
+  assert.equal(root.querySelectorAll(".row").length, 3);
+  assert.equal(toggle().getAttribute("aria-expanded"), "true");
+  toggle().click();
+  assert.equal(root.querySelectorAll(".row").length, 0);
+  card.setConfig({ hide_out_of_season: true });
+  assert.equal(toggle(), null);
+});
+
+test("the find button is small out of season", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  const hass = findHass([]);
+  card.hass = hass;
+  const finds = card.shadowRoot.querySelector(".finds");
+  assert.equal(finds.classList.contains("small"), false);
+  card.hass = { ...hass, states: hassFixture({ inSeason: false }).states };
+  assert.equal(finds.classList.contains("small"), true);
+});
+
+test("the next season follows the calendar of the hemisphere", () => {
+  assert.equal(mod.nextSeason(["morel", "bilberry"], 1, 62), "next_spring");
+  assert.equal(mod.nextSeason(["morel"], 6, 62), "next_summer");
+  assert.equal(mod.nextSeason(["morel"], 6, -42), "next_spring");
+  assert.equal(mod.nextSeason(["morel"], 12, -42), "next_summer");
+  assert.equal(mod.nextSeason(["bilberry"], 1, undefined), "next_summer");
+});
+
+test("the flush chip is about mushrooms only", () => {
+  const withFlush = (g, inSeason) => {
+    const { card, hass } = cardWith({ [g]: { score: 50, inSeason } });
+    hass.entities = { ...hass.entities, f: { entity_id: "sensor.f", translation_key: "next_flush", platform: "foraging_conditions", device_id: DEVICE } };
+    hass.states = { ...hass.states, "sensor.f": { state: "unknown", attributes: {} } };
+    card.hass = { ...hass };
+    return card.shadowRoot.querySelector(".chip");
+  };
+  assert.equal(withFlush("bolete", true).textContent, "No mushroom flush in sight");
+  assert.equal(withFlush("bolete", false), null);
+  assert.equal(withFlush("bilberry", true), null);
+});
+
+test("an empty best day still says that the week is poor", () => {
+  const { root } = cardWith({ bolete: { score: 0, bestDay: "unknown" } });
+  assert.equal(root.querySelector(".sub").textContent, "No good day this week");
+});
+
+test("the rain chart has a scale, and a tapped day shows its numbers", () => {
+  assert.deepEqual([[0], [5], [12.5], [41, "x"], [900]].map(mod.rainScale), [5, 5, 20, 50, 900]);
+  const card = document.createElement("foraging-conditions-card");
+  document.body.appendChild(card);
+  card.setConfig({});
+  card.hass = hassFixture();
+  const root = card.shadowRoot;
+  const read = () => root.querySelector(".read").textContent;
+  const day = (d) => root.querySelector(`[data-day="${d}"]`);
+  assert.equal(root.querySelector(".scale").textContent, "20 mm0");
+  assert.match(read(), /last 14 days/);
+  day("2026-08-19").click();
+  assert.equal(read(), "Wed, 8/19: 12 mm, ground 4 °C");
+  assert.equal(day("2026-08-19").getAttribute("aria-pressed"), "true");
+  day("2026-08-19").focus();
+  day("2026-08-19").dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight" }));
+  assert.equal(read(), "Thu, 8/20: 0 mm, ground -3 °C ❄");
+  assert.equal(root.activeElement, day("2026-08-20"));
+  day("2026-08-20").click();
+  assert.match(read(), /last 14 days/);
+  root.activeElement.blur();
+});
+
+test("old weather is told, fresh is not", () => {
+  const stale = (hours) => {
+    const weather_updated = new Date(Date.now() - hours * 3600000).toISOString();
+    return cardWith({ bolete: { score: 50, attributes: { weather_updated } } }).root.querySelector(".stale");
+  };
+  assert.equal(stale(4), null);
+  assert.match(stale(30).textContent, /^Latest weather data: /);
+});
+
+test("a saved find tells what it did to the index", async () => {
+  const say = async (answer) => {
+    const { card, root } = await openPanel();
+    const ask = card._hass.callWS;
+    card._hass.callWS = async (msg) => {
+      const result = await ask(msg);
+      if (msg.service === "log_find") {
+        Object.assign(result.response.find, answer.find);
+        result.response.index = answer.index;
+      }
+      return result;
+    };
+    root.querySelector('[data-group="chanterelle"]').click();
+    await settle();
+    return [root.querySelector(".status small")?.textContent, root.querySelector(".find small")?.textContent];
+  };
+  const counts = { affects_index: true };
+  assert.deepEqual(await say({ find: counts, index: { before: 45, after: 48 } }), ["Index 45 → 48", undefined]);
+  assert.deepEqual(await say({ find: counts, index: { before: 90, after: 90 } }), ["Index unchanged", undefined]);
+  assert.deepEqual(await say({ find: { affects_index: false } }), ["Does not affect the index", "does not affect the index"]);
+  assert.deepEqual(await say({}), [undefined, undefined]); // an older integration
+});
+
+test("only changes of what the card shows redraw it", () => {
+  const card = document.createElement("foraging-conditions-card");
+  card.setConfig({});
+  let hass = hassFixture();
+  card.hass = hass;
+  let draws = 0;
+  const render = card._render;
+  card._render = function () { draws += 1; return render.call(this); };
+  for (let i = 0; i < 1000; i += 1) {
+    hass = { ...hass, states: { ...hass.states, "light.hall": { state: String(i) } } };
+    card.hass = hass;
+  }
+  assert.equal(draws, 0);
+
+  const ids = ["chanterelle_index", "bilberry_index", "best_day_for_chanterelles", "next_mushroom_flush",
+    "rain_last_14_days", "ground_frost"].map((id) => `sensor.home_forest_${id}`);
+  for (const id of ids) {
+    hass = { ...hass, states: { ...hass.states, [id]: { ...hass.states[id] } } };
+    card.hass = hass;
+  }
+  assert.equal(draws, ids.length);
+  for (const change of [
+    { locale: { language: "fi" } }, { language: "fi" }, { config: { time_zone: "Europe/Helsinki" } },
+    { devices: { [DEVICE]: { name: "New forest" } } }, { entities: { ...hass.entities } }, { services: {} },
+  ]) {
+    const before = draws;
+    hass = { ...hass, ...change };
+    card.hass = hass;
+    assert.equal(draws, before + 1, Object.keys(change)[0]);
+  }
+  assert.match(card.shadowRoot.innerHTML, /New forest/);
+  assert.match(card.shadowRoot.innerHTML, /Kantarelli/);
 });
