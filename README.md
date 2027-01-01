@@ -20,12 +20,13 @@ A dashboard card for the [Foraging Conditions](https://github.com/PilcQ/ha-forag
 
 - **Today in one line:** for example "Good day: Lingonberry 100, Chanterelle 91", or a better day later in the week when today is not one.
 - **One row per group, best first** (chanterelle, bolete, milk caps, bilberry and more), each with a true-to-life drawing of the species, a coloured 0–100 bar and the best day of the coming week.
-- **Out-of-season groups** are last and dimmed, or hidden if you prefer.
-- **Mushroom flush chip:** "Flush in 5 d", highlighted when a flush is close.
+- **Out-of-season groups** are last and dimmed, or hidden if you prefer. When nothing is in season, a forest scene and what comes next take the place of the list; **Show groups** opens it.
+- **Mushroom flush chip:** "Mushroom flush in 5 d", highlighted when a flush is close. Shown while mushrooms are in season.
 - **Quick stats:** rain over 14 days, ground-frost nights and soil temperature.
-- **14-day history:** daily rain bars with ❄ under nights of ground frost.
-- **"I found some!" button:** log what you found in two taps. The index gradually adapts to your own forest.
+- **14-day history:** daily rain with a scale, and ❄ under nights of ground frost. Tap a day for its rain and ground temperature.
+- **"I found some!" button:** log what you found in two taps. The index gradually adapts to your own forest, and the card tells what the find did to it.
 - **Reasons for a score:** tap a row to see what it is made of, such as rain, warmth and frost, the weakest first. **History** opens the sensor's graph.
+- **Old weather is told:** if the weather could not be fetched for 12 hours, the card says which day it is from.
 - Tap a number at the top to open its history.
 - Visual editor, and text in English, Finnish, Swedish and German.
 
@@ -62,18 +63,22 @@ type: custom:foraging-conditions-card
 | `title` | device name | Card title |
 | `groups` | all, best first | List of groups to show, in this order, for example `[chanterelle, bolete, bilberry]` |
 | `show_history` | `true` | Show the 14-day rain and frost bars |
-| `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them. When all are hidden, the card shows an off-season scene that follows your local weather (snowy, rainy or dry) and what comes next |
+| `hide_out_of_season` | `false` | Hide groups that are out of season instead of dimming them |
 | `show_find_button` | `true` | Show the button for logging finds |
 
 Group names: `chanterelle`, `bolete`, `autumn_mushrooms`, `milk_cap`, `morel`, `bilberry`, `lingonberry`, `cloudberry`.
 
-When every group is out of season and hidden, the card shows a scene that matches your local weather:
+When nothing is in season, the card takes little space:
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/out-of-season.png" alt="The card when nothing is in season: a forest scene and what comes next" width="420"></p>
+
+The scene follows your local weather:
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/off-season-scenes.png" alt="Off-season scenes: frost and snow, cool and wet, hot and dry" width="760"></p>
 
 ## Logging your finds
 
-Tap **I found some!**, then the species. The find is saved for today; choose another day first if you are logging an earlier trip (up to 30 days back). **Undo** takes back the last one, and the latest finds are listed below with a **Remove** button. When your finds have changed an index, its row says how much, for example `own finds +13`.
+Tap **I found some!**, then the species. The find is saved for today; choose another day first if you are logging an earlier trip (up to 30 days back). **Undo** takes back the last one, and the latest finds are listed below with a **Remove** button. The card says how the index changed, for example `Index 45 → 48`, or that the find does not affect it. When your finds have changed an index, its row says how much, for example `own finds +13`.
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/foraging-conditions-card/main/images/finds.png" alt="Logging a find: choose the day, tap the species, undo if needed" width="420"></p>
 
